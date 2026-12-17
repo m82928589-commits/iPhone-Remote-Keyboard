@@ -29,8 +29,22 @@ class KEYBDINPUT(ctypes.Structure):
                 ("dwExtraInfo", ctypes.c_size_t)]
 
 
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG),
+                ("mouseData", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+                ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+
+class HARDWAREINPUT(ctypes.Structure):
+    _fields_ = [("uMsg", wintypes.DWORD), ("wParamL", wintypes.WORD),
+                ("wParamH", wintypes.WORD)]
+
+
 class INPUT_UNION(ctypes.Union):
-    _fields_ = [("ki", KEYBDINPUT)]
+    # Windows INPUT contains a union of MOUSEINPUT, KEYBDINPUT and HARDWAREINPUT.
+    # Including all members is essential: SendInput expects sizeof(INPUT) == 40
+    # on 64-bit Windows (and 28 on 32-bit Windows).
+    _fields_ = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT), ("hi", HARDWAREINPUT)]
 
 
 class INPUT(ctypes.Structure):
@@ -91,7 +105,7 @@ PAGE = r'''<!doctype html><html lang="de"><meta charset="utf-8"><meta name="view
 <div class="row"><button data-key="Backspace">⌫ Löschen</button><button data-key="Enter">↵ Enter</button><button data-key="Tab">Tab</button><button data-key="Escape">Esc</button></div><div class="status" id="status">Bereit. Tippe in das Textfeld.</div><div class="hint">Klicke am PC zuerst in das gewünschte Textfeld. Beende die Verbindung anschließend im Windows-Programm.</div></section></main>
 <script>
 const field=document.getElementById('typing'),status=document.getElementById('status');let previous='';let queue=Promise.resolve();
-function post(payload){queue=queue.then(async()=>{const token=new URLSearchParams(location.search).get('token');const r=await fetch('/type?token='+encodeURIComponent(token),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});if(!r.ok)throw new Error('Verbindung fehlgeschlagen ('+r.status+')');});queue.catch(e=>{status.textContent=e.message;status.style.color='#ff8b8b';});return queue;}
+function post(payload){queue=queue.catch(()=>{}).then(async()=>{const token=new URLSearchParams(location.search).get('token');const r=await fetch('/type?token='+encodeURIComponent(token),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});if(!r.ok)throw new Error('Verbindung fehlgeschlagen ('+r.status+')');});queue=queue.catch(e=>{status.textContent=e.message;status.style.color='#ff8b8b';});return queue;}
 field.addEventListener('input',()=>{const current=field.value,a=Array.from(previous),b=Array.from(current);let prefix=0;while(prefix<a.length&&prefix<b.length&&a[prefix]===b[prefix])prefix++;const remove=a.length-prefix,insert=b.slice(prefix).join('');previous=current;if(remove)post({backspaces:remove});if(insert)post({text:insert});status.textContent='Sende …';queue.then(()=>{status.textContent='Verbunden – Eingaben gesendet.';}).catch(()=>{});});
 document.querySelectorAll('button[data-key]').forEach(button=>button.addEventListener('click',()=>{const key=button.dataset.key;if(key==='Backspace'){const s=field.selectionStart,e=field.selectionEnd;if(s!==e)field.setRangeText('',s,e,'end');else if(s>0)field.setRangeText('',s-1,s,'end');field.dispatchEvent(new Event('input'));}else post({key});field.focus();}));
 </script></html>'''
