@@ -29,7 +29,7 @@ jobs:
       - name: Build executable
         run: >
           pyinstaller --noconfirm --clean --onefile --windowed
-          --name iPhone-Remote-Keyboard main.py
+          --name iPhone-Remote-Keyboard main_live.py
 
       - name: Upload Actions artifact
         uses: actions/upload-artifact@v4
