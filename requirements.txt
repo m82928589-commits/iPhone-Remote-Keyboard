@@ -1,2 +1,5 @@
 customtkinter>=5.2.2,<6
 qrcode[pil]>=7.4.2,<9
+soundcard>=0.4.3,<0.6
+numpy>=1.26,<3
+websockets>=12,<16
