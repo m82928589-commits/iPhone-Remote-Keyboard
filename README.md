@@ -1,6 +1,6 @@
 # iPhone Remote Keyboard
 
-Eine kostenlose Windows-11-Anwendung, mit der du Text vom PC auf dein iPhone übertragen kannst. Die App steuert **nicht** direkt die iPhone-Tastatur. Stattdessen nutzt sie QR-Codes oder eine temporäre lokale WLAN-Webseite.
+Eine kostenlose Windows-Anwendung, mit der du Text vom PC auf dein iPhone übertragen und dein iPhone als Live-Tastatur für den PC verwenden kannst.
 
 ## Funktionen
 
@@ -9,12 +9,13 @@ Eine kostenlose Windows-11-Anwendung, mit der du Text vom PC auf dein iPhone üb
 - Windows-Zwischenablage sowie `Strg+C` / `Strg+V`
 - Direkter Text-QR-Code (bis 1.800 UTF-8-Bytes)
 - Lokale WLAN-Übertragung (bis 100.000 UTF-8-Bytes)
-- WLAN-Server mit zufälligem Zugriffstoken; Text bleibt im Arbeitsspeicher
-- Kein Konto, kein Cloud-Dienst und keine Speicherung der Texte
+- **Live-Tastatur:** iPhone-Safari sendet getippte Zeichen an Windows; inklusive Enter, Tab und Löschen
+- Zufälliges Zugriffstoken für die lokale Verbindung
+- Texte werden nicht in der Cloud gespeichert
 
 ## Voraussetzungen
 
-- Windows 11
+- Windows 10 oder Windows 11
 - Python 3.10 oder neuer (nur für Start aus dem Quellcode)
 
 ## Lokal starten
@@ -23,50 +24,51 @@ Eine kostenlose Windows-11-Anwendung, mit der du Text vom PC auf dein iPhone üb
 py -m venv .venv
 .venv\Scripts\activate
 python -m pip install -r requirements.txt
-python main.py
+python main_live.py
 ```
 
-## Auf das iPhone übertragen
+## iPhone als Live-Tastatur verwenden
+
+1. Windows-PC und iPhone mit demselben privaten WLAN verbinden.
+2. Programm starten und **Live-Tastatur starten** anklicken.
+3. Am PC zuerst in das Programm/Textfeld klicken, in das geschrieben werden soll.
+4. Den QR-Code mit der iPhone-Kamera scannen und die Seite in Safari öffnen.
+5. In das Textfeld auf der Webseite tippen. Die Eingaben werden an das aktive Windows-Fenster gesendet.
+6. Zum Beenden im Windows-Fenster **Verbindung beenden** anklicken.
+
+Die Live-Tastatur sendet Eingaben an das gerade aktive Windows-Fenster. Klicke deshalb vor dem Tippen am PC bewusst in das richtige Ziel-Feld. Die Webseite muss geöffnet bleiben. Wenn das WLAN Gerätekommunikation blockiert (z. B. Gastnetz oder Client-Isolation), funktioniert die Verbindung nicht.
+
+## Text auf das iPhone übertragen
 
 ### Direkter QR-Code
 1. Text in das große Feld eingeben.
 2. Auf **QR-Code anzeigen** klicken.
 3. Den QR-Code mit der iPhone-Kamera scannen.
-4. Den erkannten Text auf dem iPhone kopieren.
-
-Diese Methode eignet sich für kurze Texte. QR-Codes haben eine begrenzte Kapazität.
 
 ### Lokales WLAN
-1. PC und iPhone mit demselben WLAN verbinden.
-2. Text eingeben und **Text übertragen (WLAN)** wählen.
-3. Falls Windows nachfragt, den Zugriff im privaten Netzwerk erlauben.
-4. Den QR-Code mit der iPhone-Kamera scannen.
-5. Auf der geöffneten Webseite **Text kopieren** antippen.
+1. PC und iPhone im selben WLAN verbinden.
+2. **Text übertragen (WLAN)** wählen.
+3. Den QR-Code mit der iPhone-Kamera scannen.
+4. Auf der Webseite **Text kopieren** antippen.
 
-Die Webseite wird nur vom PC im lokalen Netzwerk bereitgestellt. Der Link enthält ein zufälliges Zugriffstoken. Beim Schließen der App wird der Server beendet. Nutze diese Funktion nur in einem vertrauenswürdigen privaten WLAN. Das WLAN muss Gerätekommunikation erlauben; Gastnetzwerke oder Client-Isolation können sie blockieren.
-
-## EXE selbst bauen
+## EXE bauen
 
 ```powershell
 python -m pip install -r requirements.txt
 python -m pip install pyinstaller
-pyinstaller --noconfirm --clean --onefile --windowed --name iPhone-Remote-Keyboard main.py
+pyinstaller --noconfirm --clean --onefile --windowed --name iPhone-Remote-Keyboard main_live.py
 ```
 
 Die EXE liegt danach unter `dist/iPhone-Remote-Keyboard.exe`.
 
 ## GitHub Actions
 
-Der Workflow `.github/workflows/build.yml` startet bei veröffentlichten Releases und zusätzlich manuell über **Actions → Build Windows EXE → Run workflow**. Er baut eine Windows-EXE, lädt sie als Actions-Artifact hoch und hängt sie bei einem Release als Datei an.
+Unter **Actions → Build Windows EXE → Run workflow** den Build manuell starten. Nach erfolgreichem Lauf das Artifact `iPhone-Remote-Keyboard-Windows` herunterladen.
 
-Für einen Release:
-1. Repository auf GitHub erstellen und Projektdateien hochladen.
-2. Unter **Releases → Draft a new release** ein Tag wie `v1.0.0` erstellen.
-3. Release veröffentlichen und den Build im Actions-Tab verfolgen.
+## Datenschutz und Sicherheit
 
-## Datenschutz und Grenzen
-
-- Kein Upload zu fremden Servern.
-- Keine dauerhafte Speicherung eingegebener Texte durch die App.
-- Die WLAN-Übertragung ist unverschlüsselt (HTTP) und nur für vertrauenswürdige lokale Netzwerke gedacht. Teile den Link nicht öffentlich.
-- iOS erlaubt einer gewöhnlichen Windows-Anwendung keine beliebigen direkten Tastatureingaben über USB/Bluetooth. Deshalb bietet dieses Projekt eine realistische Kopierlösung statt einer vorgetäuschten Fernsteuerung.
+- Der Server läuft nur während die Verbindung aktiv ist und wird beim Beenden gestoppt.
+- Der Zugriff wird mit einem zufälligen Token geschützt.
+- Die lokale WLAN-Verbindung verwendet HTTP und ist nicht verschlüsselt. Verwende sie nur in einem vertrauenswürdigen privaten WLAN und teile den QR-Code/Link nicht öffentlich.
+- Die Anwendung sendet nur die Zeichen und Tasten, die du bewusst auf der geöffneten iPhone-Seite eingibst. Es gibt keine versteckte Aufzeichnung.
+- Die Live-Tastatur ist für Windows gedacht; eine gewöhnliche iPhone-Webseite kann keine systemweite Tastatur für iOS selbst ersetzen.
